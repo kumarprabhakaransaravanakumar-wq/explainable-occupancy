@@ -1,5 +1,3 @@
-# explainable-occupancy
-Exploring occupancy estimates from building sensors with explainable clustering and mixture models.
 # Is anyone in the room?
 
 **At 6:08 pm, the lights read 0 lux and CO₂ measured 782 ppm.** The room was empty. A five-leaf decision tree said occupied. The original K-means model got it right. Where did the explanation go wrong?
