@@ -1,16 +1,32 @@
-"""Explainable clustering on a sample of UCI Occupancy Detection."""
+"""Paper 1. Binary IMM split and fixed-centre ExKMC expansion."""
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import confusion_matrix, balanced_accuracy_score
-from sklearn.mixture import BayesianGaussianMixture
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 ROOT = Path(__file__).resolve().parent
 FEATURES = ['Temperature', 'Humidity', 'Light', 'CO2', 'HumidityRatio']
+
+
+def binary_imm(x, centers, labels):
+    """Find a cut separating both centres with minimal point/centre disagreements."""
+    if len(centers) != 2:
+        raise ValueError("The office example uses exactly two centres")
+    candidates = []
+    for j in range(x.shape[1]):
+        lo, hi = sorted(centers[:, j])
+        # A cut at lo is feasible even if no training value equals lo.
+        for t in np.unique(np.r_[lo, x[:, j]]):
+            if lo <= t < hi:
+                mistakes = np.count_nonzero((x[:, j] <= t) != (centers[labels, j] <= t))
+                candidates.append((mistakes, j, t))
+    if not candidates:
+        raise ValueError("Identical centres cannot be separated")
+    return min(candidates)
 
 
 def explain(x, centers, leaves=5):
@@ -67,6 +83,13 @@ def occupancy_rates(ids, labels, n):
                      out=np.full(n, labels.mean()), where=counts > 0)
 
 
+
+def report(name, actual, output):
+    tn, fp, fn, tp = confusion_matrix(actual, output, labels=[0, 1]).ravel()
+    print(f"{name} | balanced accuracy {balanced_accuracy_score(actual, output):.4f}"
+          f" | TN {tn}  FP {fp}  FN {fn}  TP {tp}")
+
+
 def run():
     data = pd.read_csv(ROOT / 'sensors.csv')
     train, test = [data[data.split == s] for s in ('train', 'test')]
@@ -82,18 +105,15 @@ def run():
     rules = (rates[clusters] >= .5).astype(int)
     print('Tree fidelity to K-means:', np.mean(clusters == km.predict(z)))
 
-    mix = BayesianGaussianMixture(n_components=8, random_state=42,
-            weight_concentration_prior_type='dirichlet_process',
-            max_iter=1000, reg_covar=1e-4).fit(x)
-    assert mix.converged_
-    weights = mix.predict_proba(x)
-    freq = (weights.T @ y) / np.maximum(weights.sum(axis=0), 1e-12)
-    posterior = mix.predict_proba(z)
-    scores = posterior @ freq
-    pred = (scores >= .5).astype(int)
-    for name, output in [('K-means', baseline), ('Tree', rules), ('Mixture', pred)]:
-        print(name, 'balanced accuracy', round(balanced_accuracy_score(actual, output), 4),
-              'TN FP FN TP', *confusion_matrix(actual, output).ravel())
+    report("K-means", actual, baseline)
+    report("Expanded tree (single-leaf start)", actual, rules)
+
+    errors, j, t = binary_imm(x, km.cluster_centers_, km.labels_)
+    order = np.argsort(km.cluster_centers_[:, j])
+    imm = order[(z[:, j] > t).astype(int)]
+    print(f"IMM split: {FEATURES[j]} <= {t * scale.scale_[j] + scale.mean_[j]:.6g}"
+          f" | {errors} training mistakes | test fidelity {np.mean(imm == km.predict(z)):.4f}")
+    report("IMM", actual, (rates[imm] >= .5).astype(int))
 
 
 if __name__ == '__main__':
