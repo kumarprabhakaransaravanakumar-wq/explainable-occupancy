@@ -1,8 +1,12 @@
 # Is anyone in the room?
 
+## [Open the interactive dashboard ↗](https://kumarprabhakaransaravanakumar-wq.github.io/explainable-occupancy/replay.html)
+
+Explore 533 readings in your browser. Select **Tree wrong only**, **Mixture wrong only** or **Both wrong** to compare the evidence behind each prediction. Use the slider to move through cases.
+
 **At 6:08 pm, the lights read 0 lux and CO₂ measured 782 ppm.** The room was empty. A five-leaf decision tree said occupied. The original K-means model got it right. Where did the explanation go wrong?
 
-[Download the interactive replay](https://github.com/kumarprabhakaransaravanakumar-wq/explainable-occupancy/raw/refs/heads/main/replay.html) and open the saved HTML file in a browser. It runs offline. If you see source code, use **Download raw file** on [replay.html](replay.html).
+[Download an offline copy](https://github.com/kumarprabhakaransaravanakumar-wq/explainable-occupancy/raw/refs/heads/main/replay.html) and open the saved HTML file in a browser. It runs offline. If you see source code, use **Download raw file** on [replay.html](replay.html).
 
 ## Three cases to inspect
 
